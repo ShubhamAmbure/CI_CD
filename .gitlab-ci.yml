@@ -1,0 +1,40 @@
+stages:
+  - lint
+  - build
+  - test
+  - deploy
+
+lint:
+  image: node:18-alpine
+  script:
+    - npm install
+    - npm run lint
+  only:
+    - main
+
+build:
+  image: docker:latest
+  services:
+    - docker:dind
+  script:
+    - docker build -t myapp:$CI_COMMIT_SHA .
+  only:
+    - main
+
+test:
+  image: docker:latest
+  services:
+    - docker:dind
+  script:
+    - docker run -d --name testapp -p 3000:3000 myapp:$CI_COMMIT_SHA
+    - sleep 5
+    - curl http://localhost:3000/health
+  only:
+    - main
+
+deploy:
+  script:
+    - echo "Deploying to production..."
+    - echo "kubectl apply -f k8s/"
+  only:
+    - main
